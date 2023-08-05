@@ -3,73 +3,72 @@ const jwt = require("jsonwebtoken");
 const app = express();
 app.use(express.json());
 
-const user = [
+const users = [
     {
-        id: 1,
-        name: "Jon",
+        id: "1",
+        username: "john",
         password: "wareWolf1",
         isAdmin: true,
     },
     {
-        id: 2,
-        name: "snow",
-        password: "wareWolf2",
+        id: "2",
+        username: "jane",
+        password: "wareWolf1",
         isAdmin: false,
     },
 ];
 
 app.post("/api/login", (req, res) => {
-    const { userName, password } = req.body;
-
-    const findUser = user.find((u) => {
-        return u.name === userName && u.password == password;
+    const { username, password } = req.body;
+    const user = users.find((u) => {
+        return u.username === username && u.password === password;
     });
-
-    if (findUser) {
+    if (user) {
         const accessToken = jwt.sign(
             {
-                id: findUser.id,
-                isAdmin: findUser.isAdmin,
+                id: user.id,
+                isAdmin: user.isAdmin,
             },
-            "secretKey"
+            "mySecretKey"
         );
         res.status(200).json({
-            userName: findUser.name,
-            isAdmin: findUser.isAdmin,
+            userName: user.username,
+            isAdmin: user.isAdmin,
             accessToken: accessToken
         });
+
     } else {
-        res.status(400).json("userName and password not found");
+        res.status(400).json("Username or password incorrect!");
     }
 });
 
 const verify = (req, res, next) => {
-    console.log("🚀 ~ file: index.js:47 ~ verify ~ req, res, next:", req)
-
-    const authHeader = req.header.authorization;
+    const authHeader = req.headers.authorization;
     if (authHeader) {
-        const token = authHeader.split(" ")[1]
-        jwt.verify(token, "secretKey", (error, user) => {
-            if (error) {
-                return res.status(403).json("token not valid")
+        const token = authHeader.split(" ")[1];
+
+        jwt.verify(token, "mySecretKey", (err, user) => {
+            if (err) {
+                return res.status(403).json("Token is not valid!");
             }
-            req.user = user
-            next()
-        })
+
+            req.user = user;
+            console.log("🚀 ~ file: index.js:56 ~ jwt.verify ~ user:", user)
+            next();
+        });
     } else {
-        res.status(401).json("You are not authenticate")
+        res.status(401).json("You are not authenticated!");
     }
-}
+};
+
 
 app.delete("/api/users/:userId", verify, (req, res) => {
-    console.log("🚀 ~ file: index.js:63 ~ app.delete ~ req:", req)
-    if (req.user.id === req.params.id || req.user.isAdmin) {
-        res.status(200).json("user has been deleted")
+    if (req.user.id === req.params.userId || req.user.isAdmin) {
+        res.status(200).json("User has been deleted.");
+    } else {
+        res.status(403).json("You are not allowed to delete this user!");
     }
-    else {
-        res.status(403).json("You are not allowed to delete this user")
-    }
-})
+});
 
 app.listen(8000, () => {
     console.log("Backend is running on Port 8000");
